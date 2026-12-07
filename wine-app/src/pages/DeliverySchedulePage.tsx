@@ -10,6 +10,7 @@ import * as db from '../services/database'
 import { UNALLOCATED, UNALLOCATED_RULES, groupWinesByLocation, locationName } from '../services/storageLocation.service'
 import type { StorageLocation } from '../types/index'
 import DeliveryStatusBadge, { type DeliveryState } from '../components/DeliveryStatusBadge'
+import WineDetailOverlay from '../components/WineDetailOverlay'
 
 export default function DeliverySchedulePage() {
   const wines = useWineStore(state => state.wines)
@@ -27,6 +28,8 @@ export default function DeliverySchedulePage() {
   }, [])
 
   const [isPromoting, setIsPromoting] = useState(false)
+  /** The wine whose detail is open over the schedule. */
+  const [viewingId, setViewingId] = useState<string | null>(null)
   const [isDelaying, setIsDelaying] = useState(false)
   /**
    * Dates the user has opened or shut *against* the default.
@@ -287,7 +290,14 @@ export default function DeliverySchedulePage() {
                       {group.wines.map(wine => (
                         <div key={wine.id} className="panel panel-sunken p-3 text-sm">
                           <div className="flex justify-between items-start gap-2">
-                            <div className="min-w-0">
+                            {/* The name opens the wine; the button on the
+                                right stays the delivery action. */}
+                            <button
+                              type="button"
+                              onClick={() => setViewingId(wine.id)}
+                              aria-label={`Show details of ${wineDisplayName(wine.producer, wine.name)}`}
+                              className="min-w-0 flex-1 text-left"
+                            >
                               {/* Two lines, breaking at spaces. A name
                                   long enough to need a third is rare
                                   enough that an ellipsis beats a card
@@ -301,7 +311,7 @@ export default function DeliverySchedulePage() {
                               <p className="text-outline text-xs mt-0.5">
                                 {wine.vintage} · {wine.quantity} × {wine.format || 'Bottle'}
                               </p>
-                            </div>
+                            </button>
 
                             {/* One action per state, and none once it is
                                 done: a delivery already in the house has
@@ -367,6 +377,8 @@ export default function DeliverySchedulePage() {
           })
         )}
       </div>
+
+      {viewingId && <WineDetailOverlay wineId={viewingId} onClose={() => setViewingId(null)} />}
 
       {message && <MessageModal type={message.type} text={message.text} onClose={() => setMessage(null)} />}
     </div>
