@@ -17,6 +17,7 @@ import ConsumptionSheet from '../components/ConsumptionSheet'
 import HoldButton from '../components/HoldButton'
 import type { ConsumptionLogEntry } from '../types/index'
 import PageHeading from '../components/PageHeading'
+import WineDetailOverlay from '../components/WineDetailOverlay'
 
 interface ScheduleEntry {
   month: string
@@ -55,6 +56,8 @@ export default function DrinkingSchedulePage() {
   const yearRefs = useRef(new Map<number, HTMLElement>())
   // Hold-to-log: a bottle being logged with a chosen date and note
   const [logging, setLogging] = useState<{ wineId: string; label: string } | null>(null)
+  /** The wine whose detail is open over the schedule. */
+  const [viewingId, setViewingId] = useState<string | null>(null)
   // An already-logged bottle being annotated from the toast
   const [amending, setAmending] = useState<{ entry: ConsumptionLogEntry; label: string } | null>(null)
 
@@ -370,6 +373,8 @@ export default function DrinkingSchedulePage() {
 
   return (
     <div className="px-6 max-w-3xl mx-auto py-8">
+      {viewingId && <WineDetailOverlay wineId={viewingId} onClose={() => setViewingId(null)} />}
+
       {/* Hold-to-log: choose the date actually drunk, plus a note */}
       {logging && (
         <ConsumptionSheet
@@ -593,7 +598,14 @@ export default function DrinkingSchedulePage() {
                               : 'panel bg-surface-container-lowest opacity-[0.55]'
                         }`}
                       >
-                        <div className="flex-1 min-w-0">
+                        {/* The whole description opens the wine; the
+                            tile on the right stays the drinking action. */}
+                        <button
+                          type="button"
+                          onClick={() => setViewingId(wine.id)}
+                          aria-label={`Show details of ${wineDisplayName(wine.producer, wine.name)}`}
+                          className="flex-1 min-w-0 text-left"
+                        >
                           {/* No classification: dropped from the cellar
                               cards as clutter, and it is no less clutter
                               here. */}
@@ -641,7 +653,7 @@ export default function DrinkingSchedulePage() {
                               <LocationBadge wine={wineData} />
                             </div>
                           )}
-                        </div>
+                        </button>
 
                         {/* Status / action, right-aligned to keep rows short */}
                         {isConsumed ? (
